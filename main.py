@@ -15,6 +15,9 @@ MEETING_LINE: str = (
 CHAR_LIMITS: tuple[int, int] = (1, 150)
 WORD_LIMIT: int = 20
 OUTPUT_FILENAME: str = "entry.txt"
+EXPECTED_SHA256: str = (
+    "2f7d80f8d319a069a0237294a83a99cc72f6ec356586c2eb4eee22083390d76f"
+)
 
 
 def build_entry(text: str | None = None) -> str:
@@ -89,17 +92,28 @@ def write_entry(out_dir: Path | str, text: str | None = None) -> Path:
 
 
 def main() -> None:
-    """Run the entry writer using ``MAKEFUN_OUTPUT_DIR`` and ``MAKEFUN_VERBOSE``."""
+    """Run the entry writer using ``MAKEFUN_OUTPUT_DIR``, ``MAKEFUN_VERIFY``, and ``MAKEFUN_VERBOSE``."""
     out_dir = os.environ.get("MAKEFUN_OUTPUT_DIR") or "/output"
     output_path = write_entry(out_dir)
 
-    if os.environ.get("MAKEFUN_VERBOSE") == "1":
-        payload = output_path.read_bytes()
+    verify = os.environ.get("MAKEFUN_VERIFY") == "1"
+    verbose = os.environ.get("MAKEFUN_VERBOSE") == "1"
+    if not (verify or verbose):
+        return
+
+    payload = output_path.read_bytes()
+    digest = hashlib.sha256(payload).hexdigest()
+
+    if verify and digest != EXPECTED_SHA256:
+        raise SystemExit(
+            f"Verification failed: expected sha256 {EXPECTED_SHA256}, got {digest}."
+        )
+
+    if verbose:
         text = payload.decode("utf-8", errors="strict")
         chars = len(text)
         byte_count = len(payload)
         words = len(text.split())
-        digest = hashlib.sha256(payload).hexdigest()
         print(
             f"wrote {output_path}: chars={chars} bytes={byte_count} "
             f"words={words} sha256={digest}"
