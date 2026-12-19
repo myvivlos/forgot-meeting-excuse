@@ -23,6 +23,8 @@ EXPECTED_SHA256: str = (
 def build_entry(text: str | None = None) -> str:
     """Validate and return the single-sentence meeting excuse.
 
+    The fixed sentence is never rewritten, only checked.
+
     Args:
         text: Optional candidate text to validate. Defaults to ``MEETING_LINE``.
 
